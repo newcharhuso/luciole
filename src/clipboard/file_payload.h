@@ -14,6 +14,8 @@ namespace luciole {
   inline constexpr std::string_view kGnomeFilesMime = "x-special/gnome-copied-files";
   // Luciole-specific drag-start intent; URI data and Wayland action negotiation stay standard.
   inline constexpr std::string_view kAskDropMime = "application/x-luciole-ask";
+  // Marks drags started by this process, so a drop can tell its own from another application's.
+  const std::string& ownDragMime();
   inline constexpr std::string_view kExtractionServiceMime = "application/x-kde-ark-dndextract-service";
   inline constexpr std::string_view kExtractionPathMime = "application/x-kde-ark-dndextract-path";
   // An established deferred-extraction contract, selected by MIME offers, not process identity.

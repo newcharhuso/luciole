@@ -582,12 +582,11 @@ void DragDropController::startFileDrag(const std::vector<luciole::EntryId>& ids)
         }
       },
       // Recent only lists files, so dragging one out copies it rather than moving the original.
-      fromRecent                                                    ? std::optional(luciole::DragAction::Copy)
-          : m_drag->entries.front().location.isTrash()              ? std::optional(luciole::DragAction::Move)
-          : (m_connection.keyboardModifiers() & KeyMod::Alt) != 0   ? std::optional(luciole::DragAction::Ask)
-          : (m_connection.keyboardModifiers() & KeyMod::Ctrl) != 0  ? std::optional(luciole::DragAction::Copy)
-          : (m_connection.keyboardModifiers() & KeyMod::Shift) != 0 ? std::optional(luciole::DragAction::Move)
-                                                                    : std::nullopt,
+      // Ctrl and Shift are read where the drag lands: narrowing the offer here would outlast the key.
+      fromRecent                                                  ? std::optional(luciole::DragAction::Copy)
+          : m_drag->entries.front().location.isTrash()            ? std::optional(luciole::DragAction::Move)
+          : (m_connection.keyboardModifiers() & KeyMod::Alt) != 0 ? std::optional(luciole::DragAction::Ask)
+                                                                  : std::nullopt,
       [this, lifetime, cursorSerial](std::optional<luciole::DragAction> action) {
         if (!lifetime.expired()) {
           // The shared connection binds cursor-shape v1; dnd_ask requires v2.

@@ -609,7 +609,9 @@ struct luciole::WaylandTextClipboard::State : std::enable_shared_from_this<State
     auto receiver = std::move(target.receive);
     auto extractor = std::move(target.extract);
     auto failed = std::move(target.failed);
-    const bool prompt = target.preferred == DragAction::Ask;
+    const auto preferred = target.preferred;
+    const bool moveOnly = target.moveOnly, copyOnly = target.copyOnly;
+    const bool prompt = preferred == DragAction::Ask;
     const auto found = offers.find(offer);
     const auto action = found == offers.end() ? 0 : found->second.action;
     const bool modern = offer && wl_data_offer_get_version(offer) >= WL_DATA_OFFER_FINISH_SINCE_VERSION;
@@ -640,14 +642,17 @@ struct luciole::WaylandTextClipboard::State : std::enable_shared_from_this<State
       return;
     }
     const auto supported = found->second.actions;
+    // The compositor may name one action whatever was asked for. For our own drag both ends are known, so every
+    // offered action stays available and the destination's choice stands.
+    const bool own = modern && found->second.types.contains(ownDragMime());
     const auto live = [self = shared_from_this(), offer, token] {
       const auto current = self->offers.find(offer);
       return self->active && current != self->offers.end() && current->second.lifetime == token;
     };
     read(
         offer, kUriListMime.data(), found->second.reading.get(),
-        [self = shared_from_this(), offer, action, modern, prompt, supported, live, x = dragX, y = dragY,
-         receiver = std::move(receiver), failed = std::move(failed)](auto bytes) {
+        [self = shared_from_this(), offer, action, modern, prompt, supported, own, preferred, moveOnly, copyOnly, live,
+         x = dragX, y = dragY, receiver = std::move(receiver), failed = std::move(failed)](auto bytes) {
           if (!live()) {
             return;
           }
@@ -671,13 +676,15 @@ struct luciole::WaylandTextClipboard::State : std::enable_shared_from_this<State
               modern ? action : static_cast<std::uint32_t>(WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY)
           );
           const bool ask = modern && action == WL_DATA_DEVICE_MANAGER_DND_ACTION_ASK;
-          const bool copy = ask ? (supported & WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY) != 0
-                                : !modern || action == WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY;
-          const bool move = ask ? (supported & WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE) != 0
-                                : modern && action == WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE;
+          const bool open = ask || own;
+          const bool copy = open ? !moveOnly && (supported & WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY) != 0
+                                 : !modern || action == WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY;
+          const bool move = open ? !copyOnly && (supported & WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE) != 0
+                                 : modern && action == WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE;
+          const bool wantsMove = own ? preferred == DragAction::Move || !copy : move;
           DropOptions options{
               .action = ask || prompt ? DragAction::Ask
-                  : move              ? DragAction::Move
+                  : wantsMove && move ? DragAction::Move
                                       : DragAction::Copy,
               .canCopy = copy,
               .canMove = move,
@@ -1029,6 +1036,7 @@ bool luciole::WaylandTextClipboard::startDrag(
   if (forcedAction == DragAction::Ask) {
     outgoing.data.emplace(kAskDropMime, "1");
   }
+  outgoing.data.emplace(ownDragMime(), "1");
   auto* source = m_state->source(std::move(outgoing));
   const auto actions = forcedAction == DragAction::Copy ? WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY
       : forcedAction == DragAction::Move                ? WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE

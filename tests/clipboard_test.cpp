@@ -382,6 +382,12 @@ namespace {
       m_preferred = 0;
       offer(true, actions);
     }
+    // A compositor that names its own action whatever the destination asked for.
+    void overrideAction(std::uint32_t action) {
+      TEST_CHECK(m_dragOffer != nullptr);
+      static_cast<Offer*>(wl_resource_get_user_data(m_dragOffer))->action = action;
+      wl_data_offer_send_action(m_dragOffer, action);
+    }
     void drop() {
       TEST_CHECK(m_dragOffer != nullptr);
       static_cast<Offer*>(wl_resource_get_user_data(m_dragOffer))->dropped = true;
@@ -819,6 +825,49 @@ namespace {
     peer.until([&] { return peer.finished() == 1; });
   }
 
+  void testOwnDragKeepsEveryAction() {
+    constexpr auto copy = WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY, move = WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE,
+                   ask = WL_DATA_DEVICE_MANAGER_DND_ACTION_ASK;
+    for (const bool own : {false, true}) {
+      for (const auto preferred : {DragAction::Ask, DragAction::Copy}) {
+        ClipboardPeer peer;
+        std::optional<DropOptions> options;
+        DropCompletion finish;
+        peer.clipboard().setDropCallbacks(
+            [&](wl_surface*, float, float) {
+              return FileDropTarget{
+                  .receive =
+                      [&](const FilePayload&, DropOptions received, DropCompletion complete) {
+                        options = std::move(received);
+                        finish = std::move(complete);
+                      },
+                  .preferred = preferred
+              };
+            },
+            [] {}
+        );
+        MimeData data{{std::string(kUriListMime), "file:///tmp/drop-source\r\n"}};
+        if (own) {
+          data.emplace(ownDragMime(), "1");
+        }
+        peer.beginDrop(copy | move | ask, false, std::move(data));
+        peer.until([&] { return peer.preferred() == (preferred == DragAction::Ask ? ask : copy); });
+        peer.overrideAction(move);
+        peer.pump();
+        peer.drop();
+        peer.until([&] { return options.has_value(); });
+        TEST_CHECK(options->canMove && options->canCopy == own);
+        const auto expected = preferred == DragAction::Ask ? DragAction::Ask
+            : own                                          ? DragAction::Copy
+                                                           : DragAction::Move;
+        TEST_CHECK(options->action == expected);
+        TEST_CHECK(options->select(own ? TransferAction::Copy : TransferAction::Move));
+        finish(true);
+        peer.until([&] { return peer.finished() == 1 && peer.destroyed() == 1; });
+      }
+    }
+  }
+
   void testMoveOnlyDrops() {
     constexpr auto copy = WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY, move = WL_DATA_DEVICE_MANAGER_DND_ACTION_MOVE,
                    ask = WL_DATA_DEVICE_MANAGER_DND_ACTION_ASK;
@@ -876,6 +925,7 @@ int main() {
     testDeferredExtractionDrops();
     testAskDropNegotiation();
     testMoveOnlyDrops();
+    testOwnDragKeepsEveryAction();
     testDeferredCompletion(false);
     testDeferredCompletion(true);
     testReplacement(false);

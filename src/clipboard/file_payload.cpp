@@ -1,9 +1,18 @@
 #include "clipboard/file_payload.h"
 
 #include "fs/gio_interop.h"
+#include "fs/gio_ptr.h"
 
 #include <algorithm>
 #include <unordered_set>
+
+const std::string& luciole::ownDragMime() {
+  static const std::string mime = [] {
+    const GString token(g_uuid_string_random());
+    return std::string("application/x-luciole-drag-") + token.get();
+  }();
+  return mime;
+}
 
 std::expected<luciole::FilePayload, std::string>
 luciole::parseFilePayload(std::string_view mime, std::string_view bytes) {
