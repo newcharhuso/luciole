@@ -24,7 +24,7 @@ Your choices become defaults for new pages; existing tabs and panes keep their o
 
 ## Browse in columns
 
-Selecting a folder reveals its child column; selecting another folder replaces that branch. Drag the dividers to resize columns.
+Selecting a folder reveals its child column; selecting another folder replaces that branch, while selecting files leaves the open columns in place. The selection changes when you release the button, so dragging an item leaves every column open to drop into. Drag the dividers to resize columns.
 
 ![Columns view showing three folder levels](assets/views-columns.webp)
 

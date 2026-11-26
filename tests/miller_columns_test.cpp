@@ -130,6 +130,31 @@ namespace {
     TEST_CHECK(columns.columns().back()->browser->model().rows().empty());
   }
 
+  void selectingFilesKeepsColumns() {
+    Fixture fixture;
+    std::ofstream(fixture.path / "kept.txt") << "kept";
+    Pump pump;
+    BrowserController source({}, false);
+    const auto current = Location::fromPath((fixture.path / "a" / "nested").native());
+    source.open(current);
+    pump.ready(source);
+    MillerColumns columns;
+    columns.start(source);
+    pump.loaded(columns);
+    const auto parent = columnAt(columns, fixture.path);
+    columns.focus(parent);
+    pump.loaded(columns);
+    auto& first = columns.active();
+    TEST_CHECK(first.model().select(entry(first, "kept.txt")));
+    columns.synchronize();
+    TEST_CHECK(columns.columns().size() == parent + 3 && columns.columns().back()->location == current);
+    TEST_CHECK(!columns.enter() && columns.focused() == parent);
+    // Another folder still replaces the path.
+    TEST_CHECK(first.model().select(entry(first, "b")));
+    columns.synchronize();
+    TEST_CHECK(columns.columns().size() == parent + 2);
+  }
+
   void parentChainAndHistory() {
     Fixture fixture;
     std::ofstream(fixture.path / "a" / "nested" / "kept.txt~") << "backup";
@@ -392,6 +417,7 @@ int main() {
   try {
     branchesAndSelection();
     providerShortcutColumns();
+    selectingFilesKeepsColumns();
     parentChainAndHistory();
     hiddenLinksAndFailedParents();
     boundedEntryAndEarlyInteraction();

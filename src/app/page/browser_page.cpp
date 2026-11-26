@@ -2563,10 +2563,13 @@ void BrowserPage::syncBrowser() {
   );
   const auto& model = browser().model();
   const auto& snapshot = model.snapshot();
+  const bool columnSwitched = std::exchange(m_columnSwitched, false);
   if (m_locationBar.syncLocation(snapshot.location)) {
     m_renameController.cancelFileRename(false);
     m_siblingCompletion.cancel();
-    resetFileView();
+    if (!columnSwitched) {
+      resetFileView();
+    }
   }
   m_renameController.syncInlineTarget();
   if (auto restored = browser().takeRestoredViewport()) {
@@ -2765,6 +2768,7 @@ void BrowserPage::prepareFrame(bool, bool layout) {
     }
     if (m_lastBrowser != &browser()) {
       m_lastBrowser = &browser();
+      m_columnSwitched = true;
       m_visitSerial = 0;
       m_fileKeys.resetReveal();
       m_pendingHistoryViewport.reset();

@@ -1,6 +1,34 @@
 #include "browser/miller_columns.h"
 
+#include <algorithm>
 #include <ranges>
+
+namespace {
+  bool selectsFile(const luciole::DirectoryModel& model) {
+    return std::ranges::any_of(model.selection().selected, [&](luciole::EntryId id) {
+      const auto* entry = model.entry(id);
+      return entry != nullptr
+          && entry->type != luciole::FileType::Directory
+          && !entry->isFolderLink()
+          && !entry->linksToDirectory;
+    });
+  }
+
+  // Whether the listing still holds the same folder the next column shows.
+  bool stillLists(
+      const luciole::DirectoryModel& model, const luciole::Location& location,
+      const std::optional<luciole::FileIdentity>& identity
+  ) {
+    const auto& entries = model.snapshot().entries;
+    for (std::size_t source = 0; source < entries.size(); ++source) {
+      if (entries.location(source) == location) {
+        const auto& entry = *model.entry(entries.brief(source).id);
+        return entry.metadataPending || !identity || entry.identity() == identity;
+      }
+    }
+    return false;
+  }
+} // namespace
 
 void luciole::MillerColumns::notify() const {
   if (m_changed) {
@@ -200,7 +228,13 @@ void luciole::MillerColumns::synchronize() {
       continue;
     }
     const bool folder = entry && entry->isFolderLink() && !entry->symlink && browser.searchQuery().empty();
-    if (i + 1 < m_columns.size()) {
+    if (i + 1 < m_columns.size() && selectsFile(model)) {
+      const auto& child = *m_columns[i + 1];
+      if (!stillLists(model, child.location, child.identity)) {
+        trim(i + 1);
+        notify();
+      }
+    } else if (i + 1 < m_columns.size()) {
       auto& child = *m_columns[i + 1];
       const auto location = entry ? std::optional(entry->navigationLocation()) : std::nullopt;
       const auto identity = entry ? entry->identity() : std::nullopt;
@@ -246,5 +280,6 @@ void luciole::MillerColumns::synchronize() {
 
 bool luciole::MillerColumns::enter() {
   synchronize();
-  return focus(m_focused + 1);
+  // The columns beside a selected file belong to another folder, so there is nothing to step into.
+  return enabled() && !selectsFile(active().model()) && focus(m_focused + 1);
 }

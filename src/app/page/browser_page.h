@@ -398,6 +398,8 @@ private:
   MillerView* m_millerView = nullptr;
   VirtualGridView* m_regularList = nullptr;
   bool m_millerFocusPending = false;
+  // Focus moved to another column, which keeps its own scroll position.
+  bool m_columnSwitched = false;
   bool m_restartMiller = false;
   const luciole::BrowserController* m_lastBrowser = nullptr;
   luciole::ActivationMode m_activationMode = luciole::ActivationMode::DoubleClick;

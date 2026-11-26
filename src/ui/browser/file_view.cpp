@@ -40,6 +40,14 @@ namespace {
     return text ? text.get() : "Unknown";
   }
 
+  luciole::SelectionMode clickSelectionMode(std::uint32_t modifiers) {
+    using enum luciole::SelectionMode;
+    if ((modifiers & KeyMod::Shift) != 0) {
+      return (modifiers & KeyMod::Ctrl) != 0 ? AddRange : Range;
+    }
+    return (modifiers & KeyMod::Ctrl) != 0 ? Toggle : Replace;
+  }
+
   std::string fileSize(const luciole::DirectoryEntry& entry) {
     std::string size;
     if (entry.type != luciole::FileType::Directory && entry.size) {
@@ -548,7 +556,7 @@ void luciole::FileViewAdapter::bindTile(Node& tile, std::size_t index, bool, boo
       }
       static_cast<FileRow&>(tile).bind(
           *entry, model.typeLabel(id), selected, ring, hovered, m_columns, m_columnOrder,
-          m_cut && m_cut(entry->location()), m_pathEntry == id && !m_columnActive,
+          m_cut && m_cut(entry->location()), m_pathEntry == id && !selected,
           m_mode == ViewMode::Miller ? millerRowIconSize(m_presentation, m_rowIconSize)
                                      : fileRowIconSize(m_rowIconSize),
           m_presentation, readOnly, m_mode == ViewMode::List ? m_browser.treeRow(id) : TreeRowInfo{}, folderSize,
@@ -581,16 +589,16 @@ bool luciole::FileViewAdapter::onPointerPress(std::size_t index, float x, float,
   m_pressModifiers = modifiers;
   m_activationClick = modifiers == 0 || modifiers == KeyMod::Alt;
   const bool inspectColumn = m_mode == ViewMode::Miller && modifiers == KeyMod::Alt;
-  m_collapseSelectionOnClick =
-      m_activationClick && !inspectColumn && m_browser.model().selection().selected.contains(*m_pressed);
+  // Selecting in a column replaces the columns after it, so Miller waits for the release: a drag keeps them as
+  // drop targets.
   m_toggleSelectionOnClick = modifiers == KeyMod::Ctrl && m_browser.model().selection().selected.contains(*m_pressed);
-  const auto mode = (modifiers & KeyMod::Shift) != 0
-      ? ((modifiers & KeyMod::Ctrl) != 0 ? SelectionMode::AddRange : SelectionMode::Range)
-      : ((modifiers & KeyMod::Ctrl) != 0 ? SelectionMode::Toggle : SelectionMode::Replace);
-  // Miller follows folder selection immediately. Alt activation inspects its explicit target without changing
-  // that path; an actual drag still selects its source before publication.
-  if (!inspectColumn && !m_collapseSelectionOnClick && !m_toggleSelectionOnClick) {
-    (void)m_browser.model().select(*m_pressed, mode);
+  m_selectOnRelease = !inspectColumn
+      && !m_toggleSelectionOnClick
+      && (m_mode == ViewMode::Miller
+          || (m_activationClick && m_browser.model().selection().selected.contains(*m_pressed)));
+  // Alt activation inspects its explicit target without changing the column path.
+  if (!inspectColumn && !m_selectOnRelease && !m_toggleSelectionOnClick) {
+    (void)m_browser.model().select(*m_pressed, clickSelectionMode(modifiers));
   }
   return true;
 }
@@ -604,12 +612,12 @@ bool luciole::FileViewAdapter::onPointerDrag(std::optional<std::size_t>, float, 
   const bool first = !m_dragged;
   m_dragged = true;
   if (first && m_drag && m_pressed && m_browser.model().entry(*m_pressed) != nullptr) {
-    if (m_mode == ViewMode::Miller
-        && m_pressModifiers == KeyMod::Alt
-        && !m_browser.model().selection().selected.contains(*m_pressed)) {
-      m_browser.model().select(*m_pressed);
+    // An unselected Miller row is dragged on its own, leaving the selection and the columns as they are.
+    if (m_mode == ViewMode::Miller && !m_browser.model().selection().selected.contains(*m_pressed)) {
+      m_drag({*m_pressed});
+    } else {
+      m_drag(m_browser.model().selectedIds());
     }
-    m_drag(m_browser.model().selectedIds());
   }
   return false;
 }
@@ -636,14 +644,16 @@ VirtualGridAdapter::PointerReleaseResult luciole::FileViewAdapter::onPointerRele
     (void)m_browser.model().select(*pressed, SelectionMode::Toggle);
     return {.rebind = true, .activateIndex = std::nullopt};
   }
-  if (!m_activationClick || m_modifiers() != m_pressModifiers) {
+  const bool activation = m_activationClick && m_modifiers() == m_pressModifiers;
+  // A Miller click selects what was pressed with, even if the modifier was let go before the button.
+  if (m_selectOnRelease && (m_mode == ViewMode::Miller || activation)) {
+    (void)m_browser.model().select(*pressed, clickSelectionMode(m_pressModifiers));
+  }
+  if (!activation) {
     m_lastClick.reset();
-    return {};
+    return {.rebind = true, .activateIndex = std::nullopt};
   }
   const auto now = std::chrono::steady_clock::now();
-  if (m_collapseSelectionOnClick) {
-    m_browser.model().select(*pressed);
-  }
   const bool twice = m_lastClick == pressed
       && m_lastClickModifiers == m_pressModifiers
       && now - m_lastClickTime < std::chrono::milliseconds(400);

@@ -78,6 +78,40 @@ namespace {
           release(index(id));
         };
         modifiers = 0;
+        if (mode == luciole::ViewMode::Miller) {
+          // The columns follow the release; a drag leaves the selection, and so the columns, alone.
+          TEST_CHECK(model.select(2));
+          press(6);
+          TEST_CHECK(model.selection().selected.contains(2) && !model.selection().selected.contains(6));
+          TEST_CHECK(!adapter.onPointerDrag(index(6), 130, 15, 300, 36));
+          TEST_CHECK(dragged == std::vector<luciole::EntryId>{6});
+          release(index(6));
+          TEST_CHECK(model.selection().selected.contains(2) && !model.selection().selected.contains(6));
+          click(6);
+          TEST_CHECK(model.selection().selected.contains(6) && !model.selection().selected.contains(2));
+          adapter.onPointerCancel();
+          // Ctrl and Shift wait for the release too, so a copy or move drag keeps the columns.
+          for (const auto chord : {KeyMod::Ctrl, KeyMod::Shift, KeyMod::Ctrl | KeyMod::Shift}) {
+            modifiers = chord;
+            adapter.onPointerCancel();
+            TEST_CHECK(model.select(2));
+            dragged.clear();
+            press(6);
+            TEST_CHECK(model.selection().selected.size() == 1 && model.selection().selected.contains(2));
+            TEST_CHECK(!adapter.onPointerDrag(index(6), 130, 15, 300, 36));
+            TEST_CHECK(dragged == std::vector<luciole::EntryId>{6});
+            release(index(6));
+            TEST_CHECK(model.selection().selected.size() == 1 && model.selection().selected.contains(2));
+            press(6);
+            modifiers = 0;
+            release(index(6));
+            TEST_CHECK(model.selection().selected.contains(2) && model.selection().selected.contains(6));
+          }
+          adapter.onPointerCancel();
+          activated.clear();
+          dragged.clear();
+          model.clearSelection();
+        }
         click(1);
         if (policy == luciole::ActivationMode::DoubleClick) {
           TEST_CHECK(activated.empty());

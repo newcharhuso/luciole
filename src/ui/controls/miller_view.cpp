@@ -336,10 +336,18 @@ void MillerView::synchronize() {
     view.adapter->setColumnActive(i == m_columns.focused());
     view.adapter->setRenamingEntry(i == m_columns.focused() ? m_renamingEntry : std::nullopt);
     std::optional<luciole::EntryId> path;
-    if (i + 1 < m_columns.columns().size() && model.selection().selected.size() == 1) {
-      const auto id = *model.selection().selected.begin();
-      if (model.entry(id) && model.entry(id)->location() == m_columns.columns()[i + 1]->location) {
-        path = id;
+    if (i + 1 < m_columns.columns().size()) {
+      const auto leadsOn = [&](luciole::EntryId id) {
+        const auto* entry = model.entry(id);
+        return entry != nullptr && entry->location() == m_columns.columns()[i + 1]->location;
+      };
+      if (view.path && leadsOn(*view.path)) {
+        path = view.path;
+      } else if (
+          const auto found = std::ranges::find_if(model.selection().selected, leadsOn);
+          found != model.selection().selected.end()
+      ) {
+        path = *found;
       }
     }
     view.adapter->setPathEntry(path);

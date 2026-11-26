@@ -84,7 +84,7 @@ namespace luciole {
     ActivationMode m_activationMode = ActivationMode::DoubleClick;
     bool m_dragged = false;
     bool m_activationClick = false;
-    bool m_collapseSelectionOnClick = false;
+    bool m_selectOnRelease = false;
     bool m_toggleSelectionOnClick = false;
     std::function<void(std::optional<EntryId>, float, float)> m_context;
     std::function<void(const std::vector<EntryId>&)> m_drag;
