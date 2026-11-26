@@ -1686,10 +1686,12 @@ bool WorkspaceApplication::stripPointer(Host& host, const PointerEvent& event, f
       && event.pressed
       && (event.button == BTN_LEFT || event.button == BTN_RIGHT)
       && titlebarArea != nullptr
-      && titlebarArea->containsScenePoint(x, y)) {
+      && (titlebarArea->containsScenePoint(x, y)
+          || (!host.tabsHidden && host.stripLead->visible() && host.stripLead->containsScenePoint(x, y)))) {
     bool child = false;
     if (host.tabsHidden) {
-      for (const auto& node : host.strip->children()) {
+      // The window controls sit in their own row; the gaps between them stay title bar.
+      for (const auto& node : host.stripActions->children()) {
         child |= node->visible() && node->containsScenePoint(x, y);
       }
     } else {
@@ -1866,12 +1868,14 @@ void WorkspaceApplication::rebuildStrip(Host& host, const luciole::TabWindow& wi
       && labels == host.labels
       && decorated == host.decorated
       && stripVisible == host.stripVisible
-      && tabsHidden == host.tabsHidden) {
+      && tabsHidden == host.tabsHidden
+      && m_defaults.centerTabs == host.centerTabs) {
     return;
   }
   host.decorated = decorated;
   host.stripVisible = stripVisible;
   host.tabsHidden = tabsHidden;
+  host.centerTabs = m_defaults.centerTabs;
   const float scrollOffset = host.tabScroll ? host.tabScroll->scrollOffset() : 0.0F;
   // Only a press held on the strip is lost with it; presses held in the panes survive the rebuild.
   if (host.dispatcher.pointerCaptured() && !host.pointerPage) {
@@ -1898,6 +1902,7 @@ void WorkspaceApplication::rebuildStrip(Host& host, const luciole::TabWindow& wi
   scroll->setVisible(!host.tabsHidden);
   auto tabs = ui::row({.align = FlexAlign::Center, .gap = Style::spaceXs, .height = kTabStripHeight});
   scroll->content()->setDirection(FlexDirection::Horizontal);
+  scroll->content()->setJustify(host.centerTabs ? FlexJustify::Center : FlexJustify::Start);
   const auto windowId = host.id;
   auto tabPalette = Button::defaultPalette(ButtonVariant::Ghost);
   tabPalette.hover.bg = colorSpecFromRole(ColorRole::SurfaceContainerHigh);
@@ -1968,14 +1973,8 @@ void WorkspaceApplication::rebuildStrip(Host& host, const luciole::TabWindow& wi
   );
   scroll->content()->addChild(std::move(tabs));
   scroll->requestScrollToOffset(scrollOffset);
-  auto strip = ui::row(
-      {.out = &host.strip,
-       .align = FlexAlign::Center,
-       .gap = Style::spaceXs,
-       .paddingH = kWorkspaceInset,
-       .height = kTabStripHeight,
-       .participatesInLayout = false},
-      std::move(scroll),
+  auto actions = ui::row(
+      {.out = &host.stripActions, .align = FlexAlign::Center, .gap = Style::spaceXs},
       ui::button(
           {.out = &host.splitButton,
            .glyph = "layout-columns",
@@ -1990,7 +1989,7 @@ void WorkspaceApplication::rebuildStrip(Host& host, const luciole::TabWindow& wi
       )
   );
   if (!host.surface.serverDecorated() && !host.surface.fullscreen()) {
-    strip->addChild(
+    actions->addChild(
         ui::button(
             {.glyph = "minus",
              .glyphSize = Style::baseGlyphSize,
@@ -2000,7 +1999,7 @@ void WorkspaceApplication::rebuildStrip(Host& host, const luciole::TabWindow& wi
              .onClick = [&host] { host.surface.minimize(); }}
         )
     );
-    strip->addChild(
+    actions->addChild(
         ui::button(
             {.glyph = "square",
              .glyphSize = Style::baseGlyphSize,
@@ -2010,7 +2009,7 @@ void WorkspaceApplication::rebuildStrip(Host& host, const luciole::TabWindow& wi
              .onClick = [&host] { host.surface.toggleMaximized(); }}
         )
     );
-    strip->addChild(
+    actions->addChild(
         ui::button(
             {.glyph = "x",
              .glyphSize = Style::baseGlyphSize,
@@ -2021,6 +2020,21 @@ void WorkspaceApplication::rebuildStrip(Host& host, const luciole::TabWindow& wi
         )
     );
   }
+  auto strip = ui::row(
+      {.out = &host.strip,
+       .align = FlexAlign::Center,
+       .gap = Style::spaceXs,
+       .paddingH = kWorkspaceInset,
+       .height = kTabStripHeight,
+       .participatesInLayout = false},
+      ui::box(
+          {.out = &host.stripLead,
+           .fill = clearColorSpec(),
+           .visible = !host.tabsHidden && host.centerTabs,
+           .participatesInLayout = !host.tabsHidden && host.centerTabs}
+      ),
+      std::move(scroll), std::move(actions)
+  );
   host.splitButton->setVisible(!host.tabsHidden);
   strip->setJustify(host.tabsHidden ? FlexJustify::End : FlexJustify::Start);
   strip->setVisible(host.stripVisible);
@@ -2249,6 +2263,7 @@ void WorkspaceApplication::prepare(Host& host) {
   auto& renderer = host.surface.renderTarget().renderer();
   const auto width = static_cast<float>(host.surface.width()), height = static_cast<float>(host.surface.height());
   host.root->arrange(renderer, {0, 0, width, height});
+  host.stripLead->setSize(host.stripActions->measure(renderer, {}).width, Style::controlHeightSm);
   host.strip->arrange(renderer, {0, 0, width, kTabStripHeight});
   layoutTabDrag(host, renderer);
   const float footer = host.chooser ? kChooserFooterHeight : 0.0F;

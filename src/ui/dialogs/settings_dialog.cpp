@@ -312,6 +312,7 @@ void SettingsDialog::addAppearancePage(bool compositorSupportsSSD) {
   }
   addBool(P::ShowFolderInTitle, "Show Folder in Window Title", "Taskbars and window lists show the folder name");
   addBool(P::AlwaysShowTabBar, "Always Show Tab Bar", "Even with a single tab");
+  addBool(P::CenterTabs, "Center Tabs", "Group tabs in the middle of the tab bar");
   addBool(P::AlwaysShowStatusBar, "Always Show Status Bar", "Item count and free space, even when idle");
   addBool(P::ShowCloseButtons, "Show Close Buttons", "On tabs, dialogs, panes and the preview; Escape still closes");
   card("Context Menus");
