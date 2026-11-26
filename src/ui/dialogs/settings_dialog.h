@@ -41,7 +41,11 @@ private:
       const std::string& subtitle = {}
   );
   void addToolbar();
-  void addTerminal();
+  // `emptyResets` drops the override when the field is cleared, for settings without an empty value.
+  void addText(
+      luciole::PreferenceKey<std::string> key, const std::string& title, const std::string& placeholder,
+      const std::string& subtitle, bool emptyResets = false
+  );
   void addGeneralPage();
   void addAppearancePage(bool compositorSupportsSSD);
   void addViewsPage();

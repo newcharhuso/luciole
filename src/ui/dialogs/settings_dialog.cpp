@@ -288,7 +288,10 @@ void SettingsDialog::addGeneralPage() {
       P::ConfirmDriveRemoval, "Confirm Drive Removal", "Ask before safely removing, ejecting or unmounting a drive"
   );
   card("Terminal");
-  addTerminal();
+  addText(
+      P::TerminalCommand, "Terminal Command", "Automatic",
+      "For example: foot or kitty. Leave empty to use $TERMINAL, then automatic discovery."
+  );
 }
 
 void SettingsDialog::addAppearancePage(bool compositorSupportsSSD) {
@@ -380,6 +383,10 @@ void SettingsDialog::addViewsPage() {
       "Preferred width; resized columns keep their own"
   );
   addBool(P::MillerShowParents, "Show Parent Folders", "Include parent folders when entering Column view");
+  addText(
+      P::MillerRootFolder, "Topmost Parent Folder", "~",
+      "Parents stop here until you go above it. Use / to show them all.", true
+  );
 }
 
 void SettingsDialog::addListColumnsPage() {
@@ -642,28 +649,31 @@ void SettingsDialog::addToolbar() {
   );
 }
 
-void SettingsDialog::addTerminal() {
+void SettingsDialog::addText(
+    luciole::PreferenceKey<std::string> key, const std::string& title, const std::string& placeholder,
+    const std::string& subtitle, bool emptyResets
+) {
   auto control = std::make_unique<Input>();
   auto* input = control.get();
   input->setMinLayoutWidth(180.0F);
   input->setSize(180.0F, Style::controlHeight);
-  input->setPlaceholder("Automatic");
-  const auto commit = [this, input] {
+  input->setPlaceholder(placeholder);
+  const auto commit = [this, input, key, emptyResets] {
     const auto value = input->value();
-    if (value != m_current.terminalCommand) {
-      send(P::TerminalCommand, std::optional(value));
+    if (value != luciole::preferenceValue(m_current, key)) {
+      send(key, emptyResets && value.empty() ? std::nullopt : std::optional(value));
     }
   };
   input->setOnSubmit([commit](const std::string&) { commit(); });
   input->setOnFocusLoss(commit);
   addRow<std::string>(
-      P::TerminalCommand, "Terminal Command",
+      key, title,
       [input](const std::string& value) {
         if (!input->inputArea()->focused()) {
           input->setValue(value);
         }
       },
-      std::move(control), "For example: foot or kitty. Leave empty to use $TERMINAL, then automatic discovery."
+      std::move(control), subtitle
   );
 }
 

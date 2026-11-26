@@ -28,7 +28,7 @@ Selecting a folder reveals its child column; selecting another folder replaces t
 
 ![Columns view showing three folder levels](assets/views-columns.webp)
 
-`Right` or `Enter` moves into the selected folder with its first item selected. `Left`, `Backspace` or `Alt+Up` moves back to the parent column. **Settings → Views → Show Parent Folders** is on by default; turn it off to start at the current folder alone.
+`Right` or `Enter` moves into the selected folder with its first item selected. `Left`, `Backspace` or `Alt+Up` moves back to the parent column. **Settings → Views → Show Parent Folders** is on by default; turn it off to start at the current folder alone. Parents start at your home folder until you go above it; **Topmost Parent Folder** changes where they start, and `/` shows them all. Folders outside it show every parent.
 
 ## Sort items
 

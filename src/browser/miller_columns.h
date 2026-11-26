@@ -20,7 +20,8 @@ namespace luciole {
     };
     static constexpr std::size_t maxColumns = 16;
     float defaultWidth = 260;
-    void start(BrowserController& source, bool showParents = true);
+    // Parent columns stop at `root` for locations inside it; locations elsewhere show every parent.
+    void start(BrowserController& source, bool showParents = true, std::optional<Location> root = std::nullopt);
     void clear();
     void collectRetired();
     void synchronize();
@@ -44,6 +45,7 @@ namespace luciole {
     std::size_t m_focused = 0;
     std::uint64_t m_nextId = 0;
     bool m_showParents = true;
+    std::optional<Location> m_root;
     std::function<void()> m_changed;
     std::function<void(const Location&)> m_activate;
   };

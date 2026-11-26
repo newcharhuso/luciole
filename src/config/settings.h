@@ -78,6 +78,7 @@ namespace luciole {
     int previewWidth = 320;
     int millerColumnWidth = 260;
     bool millerShowParents = true;
+    std::string millerRootFolder = "~"; // Absolute, or relative to Home with a leading "~".
     DetailsColumnVisibility columns{};
     DetailsColumnOrder columnOrder = kDefaultDetailsColumnOrder;
     DetailsColumnWidths columnWidths = kDefaultDetailsColumnWidths;
@@ -170,6 +171,7 @@ namespace luciole {
     PreviewWidth,
     MillerColumnWidth,
     MillerShowParents,
+    MillerRootFolder,
     ShowTypeColumn,
     ShowSizeColumn,
     ShowModifiedColumn,
@@ -286,6 +288,7 @@ namespace luciole {
     static constexpr PreferenceKey<int> PreviewWidth{Id::PreviewWidth};
     static constexpr PreferenceKey<int> MillerColumnWidth{Id::MillerColumnWidth};
     static constexpr PreferenceKey<bool> MillerShowParents{Id::MillerShowParents};
+    static constexpr PreferenceKey<std::string> MillerRootFolder{Id::MillerRootFolder};
     static constexpr PreferenceKey<bool> ShowTypeColumn{Id::ShowTypeColumn};
     static constexpr PreferenceKey<bool> ShowSizeColumn{Id::ShowSizeColumn};
     static constexpr PreferenceKey<bool> ShowModifiedColumn{Id::ShowModifiedColumn};

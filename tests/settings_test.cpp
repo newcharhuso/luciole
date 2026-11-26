@@ -434,6 +434,20 @@ namespace {
     TEST_CHECK(!luciole::validateConfigFile(fixture.paths().base).empty());
   }
 
+  void testMillerRootFolder() {
+    Fixture fixture;
+    luciole::ConfigService settings(fixture.paths());
+    TEST_CHECK(settings.reload() && settings.settings().browser.millerRootFolder == "~");
+    for (const auto* value : {"/", "~/projects", "/srv/data"}) {
+      fixture.write("config.toml", std::format("[browser]\nmiller_root_folder = '{}'\n", value));
+      TEST_CHECK(settings.reload() && settings.settings().browser.millerRootFolder == value);
+    }
+    for (const auto* value : {"", "projects", "~other"}) {
+      fixture.write("config.toml", std::format("[browser]\nmiller_root_folder = '{}'\n", value));
+      TEST_CHECK(!luciole::validateConfigFile(fixture.paths().base).empty());
+    }
+  }
+
   void testSchemaAndDiagnostics() {
     Fixture fixture;
     fixture.write(
@@ -1885,6 +1899,7 @@ int main() {
     testSingleWindowPreference();
     testMillerSettings();
     testMillerParents();
+    testMillerRootFolder();
     testUnknownSettings();
     testLayersAndReload();
     testFilesAndLimits();

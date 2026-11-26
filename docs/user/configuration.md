@@ -126,6 +126,7 @@ All keys belong in `[browser]`. Dimensions are logical pixels. View, zoom and so
 | `preview_width` | `320` | Integer `208` through `800` |
 | `miller_column_width` | `260` | Preferred column width, integer `180` through `800`; individual columns can keep their own width |
 | `miller_show_parents` | `true` | Include parent folders when entering Column view |
+| `miller_root_folder` | `"~"` | Topmost parent column for folders inside it: an absolute path, `"~"` or `"~/..."`. Going above it, or opening a folder outside it, shows parents up to `/`; `"/"` always does |
 
 ### List columns
 

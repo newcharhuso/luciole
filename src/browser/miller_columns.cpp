@@ -34,19 +34,20 @@ luciole::MillerColumns::makeColumn(BrowserController& source, const Location& lo
   return column;
 }
 
-void luciole::MillerColumns::start(BrowserController& source, bool showParents) {
+void luciole::MillerColumns::start(BrowserController& source, bool showParents, std::optional<Location> root) {
   const auto location = source.model().snapshot().location;
   if (!location) {
     return;
   }
   m_showParents = showParents;
+  m_root = std::move(root);
   buildChain(makeColumn(source, *location));
 }
 
 void luciole::MillerColumns::buildChain(std::unique_ptr<Column> current) {
   std::vector<Location> parents;
   auto file = current->location;
-  while (m_showParents && parents.size() + 1 < maxColumns) {
+  while (m_showParents && file != m_root && parents.size() + 1 < maxColumns) {
     auto parent = file.parent();
     if (!parent || file == *parent) {
       break;

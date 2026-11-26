@@ -2244,7 +2244,8 @@ void BrowserPage::applySettings(const luciole::BrowserSettings& settings, bool f
   if (force || before.thumbnails != settings.thumbnails) {
     m_thumbnails.setOptions(settings.thumbnails);
   }
-  if (before.millerShowParents != settings.millerShowParents && m_miller.enabled()) {
+  if ((before.millerShowParents != settings.millerShowParents || before.millerRootFolder != settings.millerRootFolder)
+      && m_miller.enabled()) {
     m_restartMiller = true;
   }
   m_savedSettings = settings;
@@ -2734,7 +2735,11 @@ void BrowserPage::prepareFrame(bool, bool layout) {
   }
   if (m_viewMode == luciole::ViewMode::Miller && !m_miller.enabled()) {
     m_renameController.commitOrCancelInline();
-    m_miller.start(m_browser, m_savedSettings.millerShowParents);
+    auto root = m_savedSettings.millerRootFolder;
+    if (root.starts_with('~')) {
+      root.replace(0, 1, g_get_home_dir());
+    }
+    m_miller.start(m_browser, m_savedSettings.millerShowParents, luciole::Location::fromPath(root));
     if (m_miller.enabled()) {
       m_browser.stop();
     }

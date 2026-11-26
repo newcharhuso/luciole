@@ -130,6 +130,32 @@ namespace {
     TEST_CHECK(columns.columns().back()->browser->model().rows().empty());
   }
 
+  void rootFolderBoundsParents() {
+    Fixture fixture;
+    Pump pump;
+    BrowserController source({}, false);
+    source.open(Location::fromPath((fixture.path / "a" / "nested").native()));
+    pump.ready(source);
+    const auto root = Location::fromPath(fixture.path.native());
+    MillerColumns columns;
+    columns.start(source, true, root);
+    TEST_CHECK(columns.columns().size() == 3 && columns.columns().front()->location == root);
+
+    // Going above the root shows the parents up to the filesystem root.
+    columns.focus(0);
+    pump.loaded(columns);
+    columns.active().open(*root.parent());
+    pump.until([&] {
+      columns.synchronize();
+      return columns.columns().front()->location == Location::fromPath("/");
+    });
+
+    // So does a folder outside the root.
+    columns.clear();
+    columns.start(source, true, Location::fromPath((fixture.path / "b").native()));
+    TEST_CHECK(columns.columns().front()->location == Location::fromPath("/"));
+  }
+
   void parentChainAndHistory() {
     Fixture fixture;
     std::ofstream(fixture.path / "a" / "nested" / "kept.txt~") << "backup";
@@ -392,6 +418,7 @@ int main() {
   try {
     branchesAndSelection();
     providerShortcutColumns();
+    rootFolderBoundsParents();
     parentChainAndHistory();
     hiddenLinksAndFailedParents();
     boundedEntryAndEarlyInteraction();

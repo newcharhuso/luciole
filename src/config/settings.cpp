@@ -93,7 +93,14 @@ namespace {
     std::span<const Named<T>> names;
   };
   template <> struct Rule<bool> {};
-  template <> struct Rule<std::string> {};
+  // Any single line unless a descriptor narrows it.
+  template <> struct Rule<std::string> {
+    bool (*accepts)(const std::string&) = nullptr;
+    std::string_view expected = "expected a single-line command of at most 4096 bytes";
+  };
+  bool isFolderPath(const std::string& value) {
+    return value.starts_with('/') || value == "~" || value.starts_with("~/");
+  }
   template <> struct Rule<int> {
     bool (*accepts)(int);
     std::string_view expected;
@@ -107,8 +114,11 @@ namespace {
   template <> struct Rule<luciole::ToolbarOrder> {};
   template <> struct Rule<luciole::KeybindConfig> {};
 
-  bool accepts(const Rule<std::string>& /*rule*/, const std::string& value) {
-    return value.size() <= 4096 && !value.contains('\0') && value.find_first_of("\r\n") == std::string::npos;
+  bool accepts(const Rule<std::string>& rule, const std::string& value) {
+    return value.size() <= 4096
+        && !value.contains('\0')
+        && value.find_first_of("\r\n") == std::string::npos
+        && (rule.accepts == nullptr || rule.accepts(value));
   }
   bool accepts(const Rule<bool>& /*rule*/, bool /*value*/) { return true; }
   bool accepts(const Rule<int>& rule, int value) { return rule.accepts(value); }
@@ -131,9 +141,7 @@ namespace {
   std::optional<std::string> decode(const Rule<std::string>& /*rule*/, const toml::node& node) {
     return node.value_exact<std::string>();
   }
-  std::string expected(const Rule<std::string>& /*rule*/) {
-    return "expected a single-line command of at most 4096 bytes";
-  }
+  std::string expected(const Rule<std::string>& rule) { return std::string(rule.expected); }
   void encode(toml::table& table, std::string_view key, const Rule<std::string>& /*rule*/, const std::string& value) {
     table.insert(key, value);
   }
@@ -478,6 +486,10 @@ namespace {
           {between<180, 800>, "expected integer column width from 180 to 800"}
       ),
       describe(P::MillerShowParents, "miller_show_parents", [](S& s) -> auto& { return s.millerShowParents; }),
+      describe(
+          P::MillerRootFolder, "miller_root_folder", [](S& s) -> auto& { return s.millerRootFolder; },
+          {isFolderPath, "expected an absolute path, '~' or a path starting with '~/'"}
+      ),
       describe(P::ShowTypeColumn, "show_type_column", [](S& s) -> auto& { return s.columns.type; }),
       describe(P::ShowSizeColumn, "show_size_column", [](S& s) -> auto& { return s.columns.size; }),
       describe(P::ShowModifiedColumn, "show_modified_column", [](S& s) -> auto& { return s.columns.modified; }),
