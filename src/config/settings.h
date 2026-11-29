@@ -148,6 +148,7 @@ namespace luciole {
     ShowTypeCaption,
     ShowModifiedCaption,
     ShowEmblems,
+    FullRowClick,
     SidebarWidth,
     ShowSidebar,
     SidebarTree,
@@ -264,6 +265,7 @@ namespace luciole {
     static constexpr PreferenceKey<bool> ShowTypeCaption{Id::ShowTypeCaption};
     static constexpr PreferenceKey<bool> ShowModifiedCaption{Id::ShowModifiedCaption};
     static constexpr PreferenceKey<bool> ShowEmblems{Id::ShowEmblems};
+    static constexpr PreferenceKey<bool> FullRowClick{Id::FullRowClick};
     static constexpr PreferenceKey<int> SidebarWidth{Id::SidebarWidth};
     static constexpr PreferenceKey<bool> ShowSidebar{Id::ShowSidebar};
     static constexpr PreferenceKey<bool> SidebarTree{Id::SidebarTree};

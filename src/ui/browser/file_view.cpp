@@ -191,7 +191,7 @@ namespace {
       m_parent->setMaxWidth(nameWidth);
       m_background->arrange(renderer, {0, 0, width(), height()});
       m_row->arrange(renderer, {0, 0, width(), height()});
-      updateContentSpan();
+      updateContentSpan(renderer, nameWidth);
     }
 
   public:
@@ -226,12 +226,29 @@ namespace {
     }
 
   private:
-    void updateContentSpan() {
+    void updateContentSpan(Renderer& renderer, float nameWidth) {
       constexpr float kContentSlack = 4.0F;
-      const float columnLeft = m_row->x() + m_nameColumn->x();
+      float textLeft = m_row->x() + m_nameColumn->x();
+      float textWidth = m_nameColumn->width();
+      // A Miller name column spans nearly the whole row, so only the drawn text counts there.
+      if (m_miller) {
+        const auto drawn = [&renderer, nameWidth](const Label& label) {
+          return std::min(
+              nameWidth,
+              renderer
+                  .measureText(
+                      label.text(), label.fontSize(), label.font(), nameWidth, 1, TextAlign::Start, label.ellipsize()
+                  )
+                  .width
+          );
+        };
+        textWidth = std::max(drawn(*m_name), m_parent->visible() ? drawn(*m_parent) : 0.0F);
+        // Labels draw start-aligned text from their right edge in RTL.
+        textLeft += Style::rtl() ? m_nameColumn->width() - textWidth : 0.0F;
+      }
       const float iconLeft = m_row->x() + m_icon->x();
-      float start = std::min(iconLeft, columnLeft);
-      float end = std::max(iconLeft + m_icon->width(), columnLeft + m_nameColumn->width());
+      float start = std::min(iconLeft, textLeft);
+      float end = std::max(iconLeft + m_icon->width(), textLeft + textWidth);
       if (m_treePrefix->visible() && m_expander->visible()) {
         const float expanderLeft = m_row->x() + m_treePrefix->x() + m_expander->x();
         start = std::min(start, expanderLeft);
@@ -257,7 +274,7 @@ namespace {
     luciole::DetailsColumns m_columns;
     luciole::DetailsColumnOrder m_columnOrder = luciole::kDefaultDetailsColumnOrder;
     luciole::DetailsColumnOrder m_appliedColumnOrder = luciole::kDefaultDetailsColumnOrder;
-    // Row-local x span of the expander, icon and name column; the detail columns act as empty space.
+    // Row-local x span of the expander, icon and name column (in Miller, the drawn name); the rest is empty space.
     float m_contentStart = 0.0F;
     float m_contentEnd = std::numeric_limits<float>::max();
   };
@@ -760,6 +777,9 @@ bool luciole::FileViewAdapter::itemHitTest(std::size_t index, float x, float y, 
     return true;
   }
   if (m_mode != ViewMode::Grid) {
+    if (m_presentation.fullRowClick) {
+      return true;
+    }
     for (const auto& [tile, state] : m_tiles) {
       if (state.entry == id) {
         return static_cast<const FileRow*>(tile)->contentContains(x);

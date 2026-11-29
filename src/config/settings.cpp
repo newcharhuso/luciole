@@ -430,6 +430,7 @@ namespace {
           [](S& s) -> auto& { return s.presentation.captions.modified; }
       ),
       describe(P::ShowEmblems, "show_emblems", [](S& s) -> auto& { return s.presentation.showEmblems; }),
+      describe(P::FullRowClick, "full_row_click", [](S& s) -> auto& { return s.presentation.fullRowClick; }),
       describe(
           P::SidebarWidth, "sidebar_width", [](S& s) -> auto& { return s.sidebarWidth; },
           {between<luciole::kMinSidebarWidth, luciole::kMaxSidebarWidth>,

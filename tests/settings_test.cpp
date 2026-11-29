@@ -434,6 +434,14 @@ namespace {
     TEST_CHECK(!luciole::validateConfigFile(fixture.paths().base).empty());
   }
 
+  void testFullRowClick() {
+    Fixture fixture;
+    luciole::ConfigService settings(fixture.paths());
+    TEST_CHECK(settings.reload() && !settings.settings().browser.presentation.fullRowClick);
+    fixture.write("config.toml", "[browser]\nfull_row_click = true\n");
+    TEST_CHECK(settings.reload() && settings.settings().browser.presentation.fullRowClick);
+  }
+
   void testSchemaAndDiagnostics() {
     Fixture fixture;
     fixture.write(
@@ -1885,6 +1893,7 @@ int main() {
     testSingleWindowPreference();
     testMillerSettings();
     testMillerParents();
+    testFullRowClick();
     testUnknownSettings();
     testLayersAndReload();
     testFilesAndLimits();

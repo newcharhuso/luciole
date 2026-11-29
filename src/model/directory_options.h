@@ -32,6 +32,7 @@ namespace luciole {
     IconCaptions captions;
     bool showEmblems = true;
     FilenameTruncation filenameTruncation = FilenameTruncation::Middle;
+    bool fullRowClick = false; // List and Column rows count as their item across the whole width.
     bool operator==(const BrowsePresentation&) const = default;
   };
   enum class ActivationMode : std::uint8_t { SingleClick, DoubleClick };

@@ -352,6 +352,9 @@ void SettingsDialog::addViewsPage() {
       "Spacing of rows and items"
   );
   addBool(P::ShowEmblems, "Link and Read-Only Emblems", "Badges on links and read-only items");
+  addBool(
+      P::FullRowClick, "Click Anywhere on a Row", "Off: the Name column in List view, the icon and name in Column view"
+  );
   addChoice(
       P::FilenameTruncation, "Long Filenames",
       {{"Shorten in the Middle", luciole::FilenameTruncation::Middle},

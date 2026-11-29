@@ -71,6 +71,7 @@ All keys belong in `[browser]`. Dimensions are logical pixels. View, zoom and so
 | `show_type_caption` | `false` | Type caption in Grid view |
 | `show_modified_caption` | `false` | Modified-time caption in Grid view |
 | `show_emblems` | `true` | File emblems |
+| `full_row_click` | `false` | In List and Column views, the whole row counts as its item |
 | `show_hidden` | `false` | Hidden entries |
 | `show_backups` | `true` | Non-directory backup names ending in `~` |
 | `always_show_tab_bar` | `true` | Keep the tab bar visible with a single tab |
