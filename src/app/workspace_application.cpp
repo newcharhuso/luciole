@@ -1691,7 +1691,7 @@ bool WorkspaceApplication::stripPointer(Host& host, const PointerEvent& event, f
       && (event.button == BTN_LEFT || event.button == BTN_RIGHT)
       && titlebarArea != nullptr
       && (titlebarArea->containsScenePoint(x, y)
-          || (!host.tabsHidden && host.stripLead->visible() && host.stripLead->containsScenePoint(x, y)))) {
+          || (host.stripLead->visible() && host.stripLead->containsScenePoint(x, y)))) {
     bool child = false;
     if (host.tabsHidden) {
       // The window controls sit in their own row; the gaps between them stay title bar.
