@@ -2277,7 +2277,13 @@ void WorkspaceApplication::prepare(Host& host) {
   auto& renderer = host.surface.renderTarget().renderer();
   const auto width = static_cast<float>(host.surface.width()), height = static_cast<float>(host.surface.height());
   host.root->arrange(renderer, {0, 0, width, height});
-  host.stripLead->setSize(host.stripActions->measure(renderer, {}).width, Style::controlHeightSm);
+  // The leading spacer mirrors the trailing buttons while the tabs fit centered, then shrinks to give them its room.
+  const float actionsWidth = host.stripActions->measure(renderer, {}).width;
+  const float tabRoom = width
+      - 2.0F * (kWorkspaceInset + Style::spaceXs)
+      - actionsWidth
+      - host.tabScroll->content()->measure(renderer, {}).width;
+  host.stripLead->setSize(std::clamp(tabRoom, 0.0F, actionsWidth), Style::controlHeightSm);
   host.strip->arrange(renderer, {0, 0, width, kTabStripHeight});
   layoutTabDrag(host, renderer);
   const float footer = host.chooser ? kChooserFooterHeight : 0.0F;
