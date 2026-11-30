@@ -437,9 +437,9 @@ namespace {
   void testCenterTabs() {
     Fixture fixture;
     luciole::ConfigService settings(fixture.paths());
-    TEST_CHECK(settings.reload() && settings.settings().browser.centerTabs);
-    fixture.write("config.toml", "[browser]\ncenter_tabs = false\n");
     TEST_CHECK(settings.reload() && !settings.settings().browser.centerTabs);
+    fixture.write("config.toml", "[browser]\ncenter_tabs = true\n");
+    TEST_CHECK(settings.reload() && settings.settings().browser.centerTabs);
   }
 
   void testSchemaAndDiagnostics() {

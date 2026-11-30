@@ -76,7 +76,7 @@ class WorkspaceApplication {
     bool decorated = false;
     bool stripVisible = true;
     bool tabsHidden = false;
-    bool centerTabs = true;
+    bool centerTabs = false;
     float pointerX = 0, pointerY = 0;
     float resizeStart = 0.5F;
     std::optional<int> previewDragWidth;

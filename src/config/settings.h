@@ -36,7 +36,7 @@ namespace luciole {
     bool showHidden = false;
     bool showBackups = true;
     bool alwaysShowTabBar = true;
-    bool centerTabs = true;
+    bool centerTabs = false;
     bool alwaysShowStatusBar = false;
     bool compactMenus = true;
     bool contextMenuIcons = true;
