@@ -67,6 +67,7 @@ namespace luciole {
     // Add the files Luciole opens or chooses to the recent list other applications share.
     bool rememberRecent = true;
     bool expandableFolders = false;
+    bool calculateFolderSizes = true;
     bool showPreview = true;
     // File picker windows keep their own preview visibility and layout.
     bool chooserShowPreview = false;
@@ -158,6 +159,7 @@ namespace luciole {
     ShowRecent,
     RememberRecent,
     ExpandableFolders,
+    CalculateFolderSizes,
     ShowPreview,
     ChooserShowPreview,
     ChooserStartFolder,
@@ -275,6 +277,7 @@ namespace luciole {
     static constexpr PreferenceKey<bool> ShowRecent{Id::ShowRecent};
     static constexpr PreferenceKey<bool> RememberRecent{Id::RememberRecent};
     static constexpr PreferenceKey<bool> ExpandableFolders{Id::ExpandableFolders};
+    static constexpr PreferenceKey<bool> CalculateFolderSizes{Id::CalculateFolderSizes};
     static constexpr PreferenceKey<bool> ShowPreview{Id::ShowPreview};
     static constexpr PreferenceKey<bool> ChooserShowPreview{Id::ChooserShowPreview};
     static constexpr PreferenceKey<luciole::ChooserStartFolder> ChooserStartFolder{Id::ChooserStartFolder};

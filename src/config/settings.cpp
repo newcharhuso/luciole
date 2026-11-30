@@ -443,6 +443,7 @@ namespace {
       describe(P::ShowRecent, "show_recent", [](S& s) -> auto& { return s.showRecent; }),
       describe(P::RememberRecent, "remember_recent", [](S& s) -> auto& { return s.rememberRecent; }),
       describe(P::ExpandableFolders, "expandable_folders", [](S& s) -> auto& { return s.expandableFolders; }),
+      describe(P::CalculateFolderSizes, "calculate_folder_sizes", [](S& s) -> auto& { return s.calculateFolderSizes; }),
       describe(P::ShowPreview, "show_preview", [](S& s) -> auto& { return s.showPreview; }),
       describe(P::ChooserShowPreview, "chooser_show_preview", [](S& s) -> auto& { return s.chooserShowPreview; }),
       describe(
@@ -940,9 +941,18 @@ luciole::AtomicWriteState luciole::ConfigService::saveOverrides(std::span<const 
   }
   Settings candidate;
   Settings inherited;
+  // A symlinked settings.toml (for example from dotfiles) is updated at its target, so the link survives. A read-only
+  // target, such as one in the Nix store, still fails the writer's ownership check.
+  std::error_code statusError, linkError;
+  const auto target = std::filesystem::is_symlink(std::filesystem::symlink_status(m_paths.overrides, statusError))
+      ? std::filesystem::canonical(m_paths.overrides, linkError)
+      : m_paths.overrides;
+  if (linkError) {
+    m_issues.push_back(ioIssue(m_paths.overrides, linkError.message()));
+    return AtomicWriteState::NotCommitted;
+  }
   const auto result = updateTextFileAtomic(
-      m_paths.overrides,
-      [&](const std::optional<std::string>& current) -> std::expected<std::optional<std::string>, std::string> {
+      target, [&](const std::optional<std::string>& current) -> std::expected<std::optional<std::string>, std::string> {
         std::error_code aliasError;
         if (std::filesystem::equivalent(m_paths.base, m_paths.overrides, aliasError)) {
           return std::unexpected("base configuration and GUI overrides refer to the same file");

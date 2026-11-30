@@ -117,6 +117,7 @@ All keys belong in `[browser]`. Dimensions are logical pixels. View, zoom and so
 | `show_recent` | `true` | Show Recent in the sidebar when the system can list recent files. See [Recent](recent.md) |
 | `remember_recent` | `true` | Add files opened or picked in Luciole to the shared recent files list |
 | `expandable_folders` | `false` | Expand folders within List view |
+| `calculate_folder_sizes` | `true` | Calculate folder sizes in the background for the List view Size column and the preview's Contents row, and when Properties opens; `false` leaves them empty and Properties shows **Calculate** |
 | `show_preview` | `true` | Show the side preview when space permits |
 | `chooser_show_preview` | `false` | Show the side preview in file picker windows; toggling it there changes only this key |
 | `chooser_start_folder` | `"home"` | `"home"`, `"last"`: where a file picker opens when the application suggests no folder. `"last"` reopens the folder of the last accepted pick; a suggested folder always wins |
@@ -162,6 +163,10 @@ Name accepts `0` for automatic sizing or an integer from `160` through `16384`. 
 `"local"` skips network shares and FUSE mounts without a local disk, such as rclone, sshfs and gocryptfs. To get thumbnails on mounted shares such as `/mnt/media`, choose **Settings → Thumbnails → Show Thumbnails → All Locations**. Locations without a filesystem path stay cache-only; Luciole never downloads whole remote files for thumbnails.
 
 The size limit applies to image and PDF sources only. There is no pixel limit: the decoder's memory, CPU time and output limits decide, which admits phone photos up to about 200 megapixels. A video with an embedded cover image, such as one downloaded with `yt-dlp --embed-thumbnail`, shows that cover instead of a frame from the video. With `ffmpegthumbnailer` installed, new video thumbnails get its filmstrip edges; without it they stay plain. Settings can inspect and clear the cache, and existing shared thumbnails are reused.
+
+## Language
+
+Luciole shows its text in the language named by `LC_ALL`, `LC_MESSAGES` or `LANG`, the first one set. Text without a translation in that language shows in English.
 
 ## Other writable data
 
